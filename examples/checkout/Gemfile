@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+# The KemyPay library, from this repository. In your own app: gem "kemypay"
+gem "kemypay", path: "../.."
+# A small web server for the example only (the library itself has no dependency).
+gem "webrick", "~> 1.9"
