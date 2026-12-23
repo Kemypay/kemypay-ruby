@@ -1,0 +1,38 @@
+name: Publish to RubyGems
+
+# Publishes the kemypay gem to RubyGems.org when a version tag (v*) is pushed.
+# Uses RubyGems Trusted Publishing: no API key is stored anywhere.
+# owner = immutable ID of the RubyGems.org account "kemypay" (needed only for the very first push of the gem).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: rubygems
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Check that the tag matches the gem version
+        run: |
+          VERSION=$(ruby -Ilib -e 'require "kemypay/version"; print Kemypay::VERSION')
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $VERSION"; exit 1; }
+      - name: Test
+        run: bundle exec rake test
+      - name: Build
+        run: gem build kemypay.gemspec
+      - name: Configure trusted publishing credentials
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: "259328"
+      - name: Push
+        run: gem push kemypay-*.gem
