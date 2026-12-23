@@ -1,8 +1,7 @@
 name: Publish to RubyGems
 
 # Publishes the kemypay gem to RubyGems.org when a version tag (v*) is pushed.
-# Uses RubyGems Trusted Publishing: no API key is stored anywhere.
-# owner = immutable ID of the RubyGems.org account "kemypay" (needed only for the very first push of the gem).
+# Uses the RubyGems API key stored in the repository secret RUBYGEMS_API_KEY (scope: push rubygem).
 on:
   push:
     tags: ["v*"]
@@ -14,8 +13,6 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     environment: rubygems
-    permissions:
-      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -30,14 +27,7 @@ jobs:
         run: bundle exec rake test
       - name: Build
         run: gem build kemypay.gemspec
-      - name: Show the public OIDC claims sent to RubyGems (no secret)
-        run: |
-          T=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=rubygems.org" | jq -r .value)
-          echo "$T" | cut -d. -f2 | tr '_-' '/+' | awk '{l=length($0)%4; if(l==2)$0=$0"=="; else if(l==3)$0=$0"="; print}' | base64 -d 2>/dev/null \
-            | jq '{iss, aud, repository, repository_owner, repository_owner_id, job_workflow_ref, environment, ref}'
-      - name: Configure trusted publishing credentials
-        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
-        with:
-          owner: "259328"
       - name: Push
         run: gem push kemypay-*.gem
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
