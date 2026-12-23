@@ -1,0 +1,15 @@
+/.bundle/
+/vendor/
+/pkg/
+/coverage/
+/tmp/
+*.gem
+Gemfile.lock
+.DS_Store
+.env
+.env.*
+!.env.example
+/examples/checkout/var/
+/examples/checkout/vendor/
+/examples/checkout/.bundle/
+/examples/checkout/Gemfile.lock

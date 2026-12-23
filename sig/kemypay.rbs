@@ -1,0 +1,373 @@
+# Types of the public API of the kemypay gem (RBS). Amounts and dates are always String.
+module Kemypay
+  VERSION: String
+
+  type params = Hash[Symbol | String, untyped]
+  # Request options: { request_id: String } (your own X-Request-ID, 8 to 64 letters, digits, "-" or "_").
+  type request_opts = Hash[Symbol | String, String]
+
+  class Error < StandardError
+  end
+
+  class InvalidArgumentError < Error
+  end
+
+  class APIError < Error
+    attr_reader code: String
+    attr_reader http_status: Integer
+    attr_reader request_id: String?
+    attr_reader details: Hash[String, untyped]
+
+    def initialize: (String message, code: String, ?http_status: Integer, ?request_id: String?, ?details: Hash[untyped, untyped]) -> void
+    def self.from_api_error: (code: String, message: String, http_status: Integer, request_id: String?, details: Hash[untyped, untyped]) -> APIError
+    def field_errors: () -> Hash[String, String]
+    def retry_after: () -> Integer?
+  end
+
+  class AuthenticationError < APIError
+  end
+
+  class PermissionError < APIError
+  end
+
+  class InvalidRequestError < APIError
+  end
+
+  class NotFoundError < InvalidRequestError
+  end
+
+  class IdempotencyError < InvalidRequestError
+  end
+
+  class RateLimitError < APIError
+  end
+
+  class APIConnectionError < APIError
+  end
+
+  class SignatureVerificationError < Error
+    attr_reader signature_header: String?
+    def initialize: (String message, ?String? signature_header) -> void
+  end
+
+  class UnexpectedValueError < Error
+  end
+
+  class NetworkError < StandardError
+    def initialize: (?String message, ?timeout: bool) -> void
+    def timeout?: () -> bool
+  end
+
+  class HttpRequest < Struct[untyped]
+    attr_accessor http_method: String
+    attr_accessor url: String
+    attr_accessor headers: Hash[String, String]
+    attr_accessor body: String?
+    def initialize: (http_method: String, url: String, headers: Hash[String, String], body: String?) -> void
+  end
+
+  class HttpResponse < Struct[untyped]
+    attr_accessor status: Integer
+    attr_accessor headers: Hash[String, String]
+    attr_accessor body: String
+    def initialize: (status: Integer, headers: Hash[String, String], body: String) -> void
+    def header: (String name) -> String?
+  end
+
+  interface _HttpClient
+    def call: (HttpRequest request) -> HttpResponse
+  end
+
+  class NetHttpClient
+    include _HttpClient
+    DEFAULT_TIMEOUT: Integer
+    DEFAULT_OPEN_TIMEOUT: Integer
+    attr_reader timeout: Numeric
+    attr_reader open_timeout: Numeric
+    def initialize: (?timeout: Numeric, ?open_timeout: Numeric) -> void
+  end
+
+  class ResponseInfo
+    attr_reader http_status: Integer
+    attr_reader request_id: String
+    attr_reader mode: String?
+    def initialize: (http_status: Integer, request_id: String, ?mode: String?) -> void
+    def replay?: () -> bool
+  end
+
+  class APIObject
+    def self.construct_from: (Hash[untyped, untyped] data, ?ResponseInfo? last_response) -> instance
+    attr_reader last_response: ResponseInfo?
+    def []: (String | Symbol key) -> untyped
+    def key?: (String | Symbol key) -> bool
+    def to_h: () -> Hash[String, untyped]
+    def to_hash: () -> Hash[String, untyped]
+    def to_json: (*untyped) -> String
+  end
+
+  class PaymentSessionPayment < APIObject
+    def method_name: () -> String
+    def mobile_money_payment: () -> String?
+    def crypto_status: () -> String?
+    def fully_paid?: () -> bool
+  end
+
+  class PaymentSession < APIObject
+    STATUS_OPEN: String
+    STATUS_COMPLETED: String
+    STATUS_EXPIRED: String
+    STATUS_CANCELLED: String
+    METHOD_CRYPTO: String
+    METHOD_MOBILE_MONEY: String
+
+    def id: () -> String
+    def object: () -> String
+    def status: () -> String
+    def amount: () -> String
+    def currency: () -> String
+    def description: () -> String?
+    def payment_methods: () -> Array[String]
+    def service_code: () -> String?
+    def reference: () -> String?
+    def customer_email: () -> String?
+    def metadata: () -> Hash[String, String]
+    def return_url: () -> String?
+    def cancel_url: () -> String?
+    def client_secret: () -> String?
+    def url: () -> String?
+    def payment: () -> PaymentSessionPayment?
+    def mode: () -> String
+    def created_at: () -> String?
+    def expires_at: () -> String
+    def completed_at: () -> String?
+    def cancelled_at: () -> String?
+    def expired_at: () -> String?
+    def open?: () -> bool
+    def completed?: () -> bool
+    def live?: () -> bool
+  end
+
+  class CryptoAsset < APIObject
+    def currency: () -> String
+    def network: () -> String
+    def name: () -> String
+    def decimals: () -> Integer
+    def available: () -> bool
+    def testnet: () -> String?
+    def pair: () -> String
+  end
+
+  class CryptoTransfer < APIObject
+    def txid: () -> String
+    def amount: () -> String
+    def from: () -> String
+    def block: () -> Integer?
+    def status: () -> String
+    def at: () -> String
+    def counted: () -> bool
+  end
+
+  class CryptoStatusChange < APIObject
+    def from: () -> String?
+    def to: () -> String
+    def at: () -> String
+  end
+
+  class CryptoPayment < APIObject
+    PAID_STATUSES: Array[String]
+
+    def id: () -> String
+    def order_id: () -> String
+    def service_code: () -> String?
+    def link_id: () -> String?
+    def status: () -> String
+    def is_final: () -> bool
+    def currency: () -> String
+    def network: () -> String
+    def address: () -> String
+    def memo: () -> String?
+    def amount: () -> String
+    def network_fee: () -> String
+    def amount_to_pay: () -> String
+    def amount_received: () -> String
+    def fee: () -> String
+    def network_fee_charged: () -> String
+    def underpaid_tolerance_percent: () -> String
+    def expires_at: () -> String
+    def paid_at: () -> String?
+    def created_at: () -> String
+    def checkout_url: () -> String
+    def transfers: () -> Array[CryptoTransfer]?
+    def history: () -> Array[CryptoStatusChange]?
+    def paid?: () -> bool
+    def final?: () -> bool
+  end
+
+  class MobileMoneyCollection < APIObject
+    STATUS_PENDING: String
+    STATUS_PROCESSING: String
+    STATUS_COMPLETED: String
+    STATUS_FAILED: String
+
+    def code: () -> String
+    def reference: () -> String
+    def service_code: () -> String
+    def status: () -> String
+    def country: () -> String
+    def operator: () -> String
+    def phone_number: () -> String
+    def currency: () -> String
+    def value: () -> String
+    def amount: () -> String
+    def fee: () -> String
+    def fee_bearer: () -> String
+    def net_amount: () -> String
+    def description: () -> String?
+    def metadata: () -> Hash[String, String]
+    def failure_code: () -> String?
+    def failure_message: () -> String?
+    def operator_transaction_id: () -> String?
+    def callback_url: () -> String?
+    def payment_link: () -> String?
+    def created_at: () -> String
+    def completed_at: () -> String?
+    def completed?: () -> bool
+    def failed?: () -> bool
+  end
+
+  class MobileMoneyPaymentLink < APIObject
+    STATUS_ACTIVE: String
+    STATUS_PAID: String
+    STATUS_EXPIRED: String
+    STATUS_DISABLED: String
+
+    def code: () -> String
+    def url: () -> String
+    def service_code: () -> String
+    def status: () -> String
+    def amount: () -> String
+    def currency: () -> String
+    def country: () -> String?
+    def description: () -> String
+    def reference: () -> String?
+    def fee_bearer: () -> String
+    def customer_email: () -> String?
+    def customer_name: () -> String?
+    def notify_customer: () -> bool
+    def callback_url: () -> String?
+    def metadata: () -> Hash[String, String]
+    def attempts: () -> Integer
+    def payment: () -> MobileMoneyCollection?
+    def created_at: () -> String
+    def expires_at: () -> String
+    def paid_at: () -> String?
+    def active?: () -> bool
+  end
+
+  class Event < APIObject
+    def id: () -> String
+    def type: () -> String
+    def created_at: () -> String
+    def mode: () -> String
+    def data: () -> Hash[String, untyped]
+    def live?: () -> bool
+    def payment_session: () -> PaymentSession?
+    def crypto_payment: () -> CryptoPayment?
+    def mobile_money_collection: () -> MobileMoneyCollection?
+  end
+
+  class Page[T]
+    include Enumerable[T]
+    attr_reader data: Array[T]
+    attr_reader page: Integer
+    attr_reader limit: Integer
+    attr_reader total: Integer
+    attr_reader pages: Integer
+    attr_reader last_response: ResponseInfo
+    def each: () { (T) -> void } -> Array[T]
+    def size: () -> Integer
+    def more?: () -> bool
+    def next_page: () -> Integer?
+  end
+
+  class CursorPage[T]
+    include Enumerable[T]
+    attr_reader data: Array[T]
+    attr_reader next_cursor: String?
+    attr_reader last_response: ResponseInfo
+    def each: () { (T) -> void } -> Array[T]
+    def size: () -> Integer
+    def more?: () -> bool
+  end
+
+  class Service
+  end
+
+  class PaymentSessionService < Service
+    def create: (?params params, ?request_opts opts) -> PaymentSession
+    def retrieve: (String id, ?request_opts opts) -> PaymentSession
+    def cancel: (String id, ?request_opts opts) -> PaymentSession
+    def list: (?params params, ?request_opts opts) -> Page[PaymentSession]
+  end
+
+  class CryptoAssetService < Service
+    def list: (?request_opts opts) -> Array[CryptoAsset]
+  end
+
+  class CryptoPaymentService < Service
+    def create: (?params params, ?request_opts opts) -> CryptoPayment
+    def retrieve: (String id, ?request_opts opts) -> CryptoPayment
+    def cancel: (String id, ?request_opts opts) -> CryptoPayment
+    def list: (?params params, ?request_opts opts) -> CursorPage[CryptoPayment]
+    def each_payment: (?params params) { (CryptoPayment) -> void } -> nil
+                    | (?params params) -> Enumerator[CryptoPayment, nil]
+  end
+
+  class MobileMoneyCollectionService < Service
+    def create: (?params params, ?request_opts opts) -> MobileMoneyCollection
+    def retrieve: (String code, ?request_opts opts) -> MobileMoneyCollection
+    def list: (?params params, ?request_opts opts) -> Page[MobileMoneyCollection]
+  end
+
+  class MobileMoneyPaymentLinkService < Service
+    def create: (?params params, ?request_opts opts) -> MobileMoneyPaymentLink
+    def retrieve: (String code, ?request_opts opts) -> MobileMoneyPaymentLink
+    def disable: (String code, ?request_opts opts) -> MobileMoneyPaymentLink
+    def list: (?params params, ?request_opts opts) -> Page[MobileMoneyPaymentLink]
+  end
+
+  class Client
+    DEFAULT_API_BASE: String
+    DEFAULT_MAX_RETRIES: Integer
+    DEFAULT_MAX_RETRY_DELAY: Float
+    INITIAL_RETRY_DELAY: Float
+
+    attr_reader mode: String
+    attr_reader api_base: String
+    attr_reader payment_sessions: PaymentSessionService
+    attr_reader crypto_assets: CryptoAssetService
+    attr_reader crypto_payments: CryptoPaymentService
+    attr_reader mobile_money_collections: MobileMoneyCollectionService
+    attr_reader mobile_money_payment_links: MobileMoneyPaymentLinkService
+
+    def initialize: (String secret_key, ?api_base: String, ?timeout: Numeric, ?open_timeout: Numeric, ?max_retries: Integer, ?max_retry_delay: Numeric, ?http_client: _HttpClient, ?sleep: ^(Numeric) -> void) -> void
+    def live?: () -> bool
+    def test?: () -> bool
+  end
+
+  module PublishableKey
+    def self.check: (String key) -> String
+    def self.mode: (String key) -> String
+  end
+
+  module Webhook
+    SIGNATURE_HEADER: String
+    RACK_HEADER: String
+    DEFAULT_TOLERANCE: Integer
+
+    def self.construct_event: (String payload, String? signature_header, String secret, ?tolerance: Integer, ?now: Integer?) -> Event
+    def self.verify_signature: (String payload, String? signature_header, String secret, ?tolerance: Integer, ?now: Integer?) -> true
+    def self.compute_signature: (Integer timestamp, String payload, String secret) -> String
+    def self.generate_test_header: (String payload, String secret, ?timestamp: Integer?) -> String
+  end
+end

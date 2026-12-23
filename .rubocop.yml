@@ -1,0 +1,44 @@
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - "vendor/**/*"
+    - "examples/checkout/vendor/**/*"
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/Documentation:
+  Exclude:
+    - "test/**/*"
+
+Layout/LineLength:
+  Max: 130
+
+Metrics/AbcSize:
+  Max: 45
+  Exclude: ["test/**/*"]
+Metrics/MethodLength:
+  Max: 40
+  Exclude: ["test/**/*"]
+Metrics/ClassLength:
+  Max: 130
+  Exclude: ["test/**/*"]
+Metrics/CyclomaticComplexity:
+  Max: 16
+Metrics/PerceivedComplexity:
+  Max: 16
+Metrics/ParameterLists:
+  Max: 8
+  CountKeywordArgs: false
+Metrics/BlockLength:
+  Exclude: ["test/**/*", "kemypay.gemspec"]
+
+Naming/PredicateMethod:
+  Enabled: false
+Style/RegexpLiteral:
+  Enabled: false
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
